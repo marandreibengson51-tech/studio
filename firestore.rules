@@ -1,0 +1,118 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * TrackWise Security Rules
+     *
+     * CORE PHILOSOPHY:
+     * This ruleset enforces a strict user-ownership model where all data is partitioned by 
+     * the user's unique identifier (UID). The system is designed for "Authorization Independence,"
+     * meaning security decisions are primarily derived from the document path itself, ensuring
+     * high performance and clear data boundaries.
+     *
+     * DATA STRUCTURE:
+     * The database is organized hierarchically:
+     * - /users/{userId} (User profiles)
+     *   - /products/{productId} (Inventory items owned by the user)
+     *   - /sales/{saleId} (Sales transactions recorded by the user)
+     *   - /expenses/{expenseId} (Business expenses incurred by the user)
+     *
+     * KEY SECURITY DECISIONS:
+     * 1. Path-Based Authorization: Access to any document is granted only if the {userId} 
+     *    wildcard in the path matches the 'request.auth.uid' of the authenticated user.
+     * 2. Relational Integrity: On creation, we enforce that the document's internal 
+     *    ownership field (id or userId) matches the path to prevent data-path mismatches.
+     * 3. Immutability: Ownership fields are made immutable on update to prevent 
+     *    unauthorized transfer of data between users.
+     * 4. State Verification: All update and delete operations verify the document exists 
+     *    before proceeding to prevent orphan operations.
+     *
+     * PROTOTYPING MODE:
+     * These rules prioritize strict access control while remaining flexible on the specific 
+     * data schema (types, optional fields) to facilitate rapid development iteration.
+     */
+
+    // --- Helper Functions ---
+
+    /** 
+     * @description Checks if the request is made by an authenticated user.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** 
+     * @description Checks if the authenticated user's UID matches the provided userId.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** 
+     * @description Ensures a document exists and belongs to the authenticated user.
+     * Used for update and delete operations.
+     */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Rules for user profiles. Users can only manage their own profile.
+     * @path /users/{userId}
+     * @allow (create) if auth.uid == "user_123" and data.id == "user_123"
+     * @deny (list) if auth.uid != userId
+     * @principle Enforces document ownership for personal profile data.
+     */
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description Rules for products. Nested under the owner's user document.
+       * @path /users/{userId}/products/{productId}
+       * @allow (get) if auth.uid == userId
+       * @deny (update) if trying to change the 'userId' field
+       * @principle Restricts access to a user's own data tree and ensures relational consistency.
+       */
+      match /products/{productId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isExistingOwner(userId);
+      }
+
+      /**
+       * @description Rules for sales transactions. Only accessible by the recording user.
+       * @path /users/{userId}/sales/{saleId}
+       * @allow (create) if auth.uid matches path and data.userId matches path
+       * @deny (delete) if document does not exist or user is not the owner
+       * @principle QAPs (Queries as Permissions) via path-based scoping.
+       */
+      match /sales/{saleId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isExistingOwner(userId);
+      }
+
+      /**
+       * @description Rules for business expenses. Private to the individual user.
+       * @path /users/{userId}/expenses/{expenseId}
+       * @allow (list) if auth.uid == userId (allows fetching all personal expenses)
+       * @deny (create) if auth.uid is null (unsigned users)
+       * @principle Enforces strict data segregation by user path.
+       */
+      match /expenses/{expenseId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isExistingOwner(userId);
+      }
+    }
+  }
+}

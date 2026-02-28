@@ -1,0 +1,282 @@
+{
+  "entities": {
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents a user account within the TrackWise application, storing basic profile information.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserProfile entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The full name or display name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address, used for identification and communication.",
+          "format": "email"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user profile was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user profile was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Product": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Product",
+      "type": "object",
+      "description": "Represents a physical or service product offered by a business, managed by a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Product entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the UserProfile who owns this product. (Relationship: UserProfile 1:N Product)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the product."
+        },
+        "price": {
+          "type": "number",
+          "description": "The selling price of the product."
+        },
+        "stock": {
+          "type": "number",
+          "description": "The current quantity of the product available in stock."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the product record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the product record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "name",
+        "price",
+        "stock",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Sale": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Sale",
+      "type": "object",
+      "description": "Records a single sales transaction, linking a product to a specific quantity and total price.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Sale entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the UserProfile who recorded this sale. (Relationship: UserProfile 1:N Sale)"
+        },
+        "productId": {
+          "type": "string",
+          "description": "Reference to the Product that was sold in this transaction. (Relationship: Product 1:N Sale)"
+        },
+        "quantity": {
+          "type": "number",
+          "description": "The number of units of the product sold in this transaction."
+        },
+        "totalPrice": {
+          "type": "number",
+          "description": "The total monetary value of this sales transaction."
+        },
+        "saleDate": {
+          "type": "string",
+          "description": "The date and time when the sale occurred.",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the sale record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the sale record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "productId",
+        "quantity",
+        "totalPrice",
+        "saleDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Expense": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Expense",
+      "type": "object",
+      "description": "Records a business expense incurred by a user, categorized and dated.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Expense entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the UserProfile who incurred this expense. (Relationship: UserProfile 1:N Expense)"
+        },
+        "title": {
+          "type": "string",
+          "description": "A brief title or description of the expense."
+        },
+        "amount": {
+          "type": "number",
+          "description": "The monetary amount of the expense."
+        },
+        "category": {
+          "type": "string",
+          "description": "The category of the expense (e.g., Rent, Supplies, Utilities)."
+        },
+        "expenseDate": {
+          "type": "string",
+          "description": "The date and time when the expense was incurred.",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the expense record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the expense record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "amount",
+        "category",
+        "expenseDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores individual user profiles. Access is restricted to the owner matching the {userId} in the path.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user, corresponding to Firebase Authentication's UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/products/{productId}",
+        "definition": {
+          "entityName": "Product",
+          "schema": {
+            "$ref": "#/backend/entities/Product"
+          },
+          "description": "Stores products owned by a specific user. Includes denormalized 'userId' field for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns this product, matching Firebase Authentication's UID."
+            },
+            {
+              "name": "productId",
+              "description": "The unique identifier for the product."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/sales/{saleId}",
+        "definition": {
+          "entityName": "Sale",
+          "schema": {
+            "$ref": "#/backend/entities/Sale"
+          },
+          "description": "Records sales transactions for a specific user. Includes denormalized 'userId' field for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who recorded this sale, matching Firebase Authentication's UID."
+            },
+            {
+              "name": "saleId",
+              "description": "The unique identifier for the sale transaction."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/expenses/{expenseId}",
+        "definition": {
+          "entityName": "Expense",
+          "schema": {
+            "$ref": "#/backend/entities/Expense"
+          },
+          "description": "Records expenses incurred by a specific user. Includes denormalized 'userId' field for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who incurred this expense, matching Firebase Authentication's UID."
+            },
+            {
+              "name": "expenseId",
+              "description": "The unique identifier for the expense record."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The recommended Firestore structure for TrackWise prioritizes Authorization Independence and QAPs (Queries as Permissions) by implementing a strictly hierarchical, user-centric data model. All core business data entities (Products, Sales, Expenses) are nested directly under the `users/{userId}` path. This design ensures that every document's ownership is explicitly embedded in its path, aligning directly with the authenticated user's ID (`request.auth.uid`).\n\n**Authorization Independence:** Each entity's schema (`Product`, `Sale`, `Expense`) includes a `userId` field which is redundant with the `{userId}` wildcard in its parent path (e.g., `/users/{userId}/products/{productId}`). This denormalization is crucial: Firestore security rules can directly compare `request.auth.uid` with the `{userId}` wildcard in the path, completely eliminating the need for `get()` calls to check parent document ownership or even the `userId` field within the current document itself for basic ownership checks. This simplifies rules, enhances performance, and supports atomic writes (e.g., creating a user and their first product in a batch) without complex rule dependencies.\n\n**QAPs (Queries as Permissions):** The structural segregation mandate is met by ensuring that all documents within a given collection (e.g., `/users/{userId}/products`) share the exact same security requirements: they are owned by the `userId` specified in the path. This design allows for secure `list` operations. When a user queries `/users/{request.auth.uid}/products`, the security rules can grant `list` access simply by verifying that the `{userId}` in the path matches `request.auth.uid`. There's no need for client-side filtering, nor do the rules need to filter the data; the path itself scopes the query to only the authenticated user's data, making the query inherently secure and efficient. This principle applies consistently across all user-owned subcollections (products, sales, expenses)."
+  }
+}
